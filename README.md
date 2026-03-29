@@ -1,17 +1,13 @@
-# 🔖 Link Saver
+# Link Saver
 
-A simple two-tier web application that lets users save and delete links. Built with Node.js (Express) + PostgreSQL.
+A two-tier web application built with Node.js/Express and PostgreSQL.
+Users can save and delete URLs via a clean browser interface.
 
 ## Stack
-- **Frontend**: Vanilla HTML/CSS/JS (served by Express)
-- **Backend**: Node.js + Express REST API
-- **Database**: PostgreSQL
+- Frontend: HTML/CSS/JS
+- Backend: Node.js + Express
+- Database: PostgreSQL
 
-## Quick Start (Docker Compose)
-```bash
+## Run locally
 docker compose up --build
-```
 Then open http://localhost:3000
-
-## Kubernetes (Minikube)
-See the step-by-step guide in the submission PDF.
