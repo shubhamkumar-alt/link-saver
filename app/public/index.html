@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Link Saver</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    .container { max-width: 700px; margin: 0 auto; }
+    h1 { font-size: 2rem; color: #7c3aed; margin-bottom: 8px; }
+    .subtitle { color: #94a3b8; font-size: 0.95rem; margin-bottom: 32px; }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+    .card h2 {
+      font-size: 1rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+    }
+    input[type="text"], input[type="url"] {
+      width: 100%;
+      padding: 10px 14px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    input:focus { border-color: #7c3aed; }
+    button.save-btn {
+      width: 100%;
+      padding: 11px;
+      background: #7c3aed;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.97rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.save-btn:hover { background: #6d28d9; }
+    #status { font-size: 0.85rem; margin-top: 10px; min-height: 18px; color: #34d399; }
+    #status.error { color: #f87171; }
+    .link-list { list-style: none; }
+    .link-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 12px;
+    }
+    .link-info { flex: 1; min-width: 0; }
+    .link-title { font-weight: 600; font-size: 0.97rem; color: #e2e8f0; }
+    .link-url { font-size: 0.82rem; color: #7c3aed; text-decoration: none; display: block; }
+    .link-url:hover { text-decoration: underline; }
+    .delete-btn {
+      background: none;
+      border: 1px solid #ef4444;
+      color: #ef4444;
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      margin-left: 14px;
+    }
+    .delete-btn:hover { background: #ef4444; color: #fff; }
+    #empty { color: #475569; text-align: center; padding: 24px; }
+    .count { font-size: 0.82rem; color: #64748b; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔖 Link Saver</h1>
+    <p class="subtitle">Save and organize your important links in one place.</p>
+    <div class="card">
+      <h2>Add a New Link</h2>
+      <input type="text" id="title" placeholder="Title (e.g. Kubernetes Docs)" />
+      <input type="url" id="url" placeholder="URL (e.g. https://kubernetes.io)" />
+      <button class="save-btn" onclick="addLink()">Save Link</button>
+      <p id="status"></p>
+    </div>
+    <div class="card">
+      <h2>Saved Links</h2>
+      <p class="count" id="count"></p>
+      <ul class="link-list" id="link-list">
+        <li id="empty">Loading...</li>
+      </ul>
+    </div>
+  </div>
+  <script>
+    async function fetchLinks() {
+      const res = await fetch('/api/links');
+      const data = await res.json();
+      const list = document.getElementById('link-list');
+      const count = document.getElementById('count');
+      if (!data.length) {
+        list.innerHTML = '<li id="empty">No links saved yet. Add one above!</li>';
+        count.textContent = '';
+        return;
+      }
+      count.textContent = data.length + ' link' + (data.length !== 1 ? 's' : '') + ' saved';
+      list.innerHTML = data.map(link => `
+        <li class="link-item">
+          <div class="link-info">
+            <div class="link-title">${esc(link.title)}</div>
+            <a class="link-url" href="${esc(link.url)}" target="_blank">${esc(link.url)}</a>
+          </div>
+          <button class="delete-btn" onclick="deleteLink(${link.id})">Delete</button>
+        </li>
+      `).join('');
+    }
+    async function addLink() {
+      const title = document.getElementById('title').value.trim();
+      const url = document.getElementById('url').value.trim();
+      const status = document.getElementById('status');
+      if (!title || !url) {
+        status.textContent = 'Please fill in both fields.';
+        status.className = 'error';
+        return;
+      }
+      const res = await fetch('/api/links', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, url })
+      });
+      if (res.ok) {
+        document.getElementById('title').value = '';
+        document.getElementById('url').value = '';
+        status.textContent = 'Link saved!';
+        status.className = '';
+        fetchLinks();
+        setTimeout(() => status.textContent = '', 3000);
+      } else {
+        status.textContent = 'Failed to save.';
+        status.className = 'error';
+      }
+    }
+    async function deleteLink(id) {
+      await fetch('/api/links/' + id, { method: 'DELETE' });
+      fetchLinks();
+    }
+    function esc(str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    fetchLinks();
+  </script>
+</body>
+</html>
